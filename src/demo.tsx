@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { useEffect, useRef, useState } from "react";
 
 const media = `${import.meta.env.BASE_URL}media/`;
