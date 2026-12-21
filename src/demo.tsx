@@ -1,68 +1,91 @@
 /// <reference types="vite/client" />
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 const media = `${import.meta.env.BASE_URL}media/`;
 
 export function HeroScrollDemo() {
+  const track = useRef<HTMLDivElement>(null);
+  const hero = useRef<HTMLElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const apply = () => {
-      const element = video.current;
-      if (!element) return;
-      if (preference.matches) element.pause();
-      else void element.play().catch(() => {});
+    const wrapper = track.current;
+    const panel = hero.current;
+    const film = video.current;
+    if (!wrapper || !panel || !film) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let progress = 0;
+    let frame = 0;
+    let active = true;
+    const smooth = (a: number, b: number, n: number) => {
+      const t = Math.max(0, Math.min(1, (n - a) / (b - a)));
+      return t * t * (3 - 2 * t);
     };
-    apply();
-    preference.addEventListener("change", apply);
-    return () => preference.removeEventListener("change", apply);
+    const tick = () => {
+      if (!active) return;
+      const bounds = wrapper.getBoundingClientRect();
+      const distance = Math.max(1, wrapper.offsetHeight - window.innerHeight);
+      const target = reduced.matches ? 0 : Math.max(0, Math.min(1, -bounds.top / distance));
+      progress += (target - progress) * 0.12;
+      if (Math.abs(target - progress) < 0.0005) progress = target;
+      panel.style.setProperty("--progress", String(progress));
+      panel.style.setProperty("--opening", String(1 - smooth(0.16, 0.25, progress)));
+      panel.style.setProperty("--middle", String(smooth(0.32, 0.41, progress) * (1 - smooth(0.65, 0.73, progress))));
+      panel.style.setProperty("--closing", String(smooth(0.80, 0.89, progress)));
+      if (!reduced.matches && film.readyState >= 1 && Number.isFinite(film.duration) && !film.seeking) {
+        const time = progress * Math.max(0, film.duration - 0.08);
+        if (Math.abs(film.currentTime - time) > 0.035) film.currentTime = time;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => { active = false; cancelAnimationFrame(frame); };
   }, []);
-
-  function toggleVideo() {
-    const element = video.current;
-    if (!element) return;
-    if (element.paused) void element.play().catch(() => {});
-    else element.pause();
-  }
 
   return (
     <main>
-      <section className="hero" aria-labelledby="hero-title">
-        <img className="hero-poster" src={`${media}bay-poster.jpg`} alt="" />
-        <video ref={video} className="hero-video" muted playsInline loop
-          preload="metadata" poster={`${media}bay-poster.jpg`}
-          onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-          aria-hidden="true">
-          <source src={`${media}business-bay.mp4`} type="video/mp4" />
-        </video>
-        <div className="hero-shade" aria-hidden="true" />
-        <header className="topbar">
-          <a className="brand" href="#top" aria-label="Bay Avenue home">
-            <svg viewBox="0 0 38 38" fill="none" aria-hidden="true">
-              <path d="M3 34V17L12 9V34M14 34V10L23 3V34M25 34V16L35 9V34M2 35H36" stroke="currentColor" strokeWidth="1.7" />
-            </svg>
-            <span>Bay Avenue<small>Dubai district guide</small></span>
-          </a>
-          <nav aria-label="Main navigation">
-            <a href="#district">The district</a>
-            <a className="nav-map" href="https://www.google.com/maps/search/?api=1&query=Bay+Avenue+Business+Bay+Dubai" target="_blank" rel="noreferrer">Map <span aria-hidden="true">↗</span></a>
-          </nav>
-        </header>
-        <div id="top" className="hero-content">
-          <p className="eyebrow"><span className="line" /> Dubai, United Arab Emirates</p>
-          <h1 id="hero-title">Business Bay<span>Bay Avenue</span></h1>
-          <p className="intro">An urban address in the heart of Dubai. Discover the skyline, streets and everyday life of Bay Avenue.</p>
-          <a href="#district" className="explore">Explore the district <span aria-hidden="true">↘</span></a>
-        </div>
-        <div className="hero-bottom">
-          <div className="location"><span className="dot" /> Business Bay <span className="divider">/</span> Dubai</div>
-          <button className="video-control" type="button" onClick={toggleVideo} aria-label={playing ? "Pause background video" : "Play background video"}>
-            <span aria-hidden="true">{playing ? "Ⅱ" : "▶"}</span> {playing ? "Pause film" : "Play film"}
-          </button>
-        </div>
-      </section>
+      <div className="film-track" ref={track} id="top">
+        <section className="hero" ref={hero} aria-label="Business Bay, Bay Avenue">
+          <img className="hero-poster" src={`${media}bay-poster.jpg`} alt="" />
+          <video ref={video} className="hero-video" muted playsInline preload="auto"
+            poster={`${media}bay-poster.jpg`} aria-hidden="true">
+            <source src={`${media}business-bay.mp4`} type="video/mp4" />
+          </video>
+          <div className="hero-shade" aria-hidden="true" />
+          <header className="topbar">
+            <a className="brand" href="#top" aria-label="Bay Avenue home">
+              <svg viewBox="0 0 38 38" fill="none" aria-hidden="true">
+                <path d="M3 34V17L12 9V34M14 34V10L23 3V34M25 34V16L35 9V34M2 35H36" stroke="currentColor" strokeWidth="1.7" />
+              </svg>
+              <span>Bay Avenue<small>Dubai district guide</small></span>
+            </a>
+            <nav aria-label="Main navigation">
+              <a href="#district">The district</a>
+              <a className="nav-map" href="https://www.google.com/maps/search/?api=1&query=Bay+Avenue+Business+Bay+Dubai" target="_blank" rel="noreferrer">Map <span aria-hidden="true">↗</span></a>
+            </nav>
+          </header>
+          <div className="hero-content">
+            <div className="scene opening">
+              <p className="eyebrow"><span className="line" /> Dubai, United Arab Emirates</p>
+              <h1>Business Bay<span>Bay Avenue</span></h1>
+              <p className="intro">An urban address in the heart of Dubai.</p>
+            </div>
+            <div className="scene middle" aria-hidden="true">
+              <p className="eyebrow"><span className="line" /> The district</p>
+              <p className="scene-title">Where the skyline<br /><em>meets the water.</em></p>
+            </div>
+            <div className="scene closing" aria-hidden="true">
+              <p className="eyebrow"><span className="line" /> Bay Avenue</p>
+              <p className="scene-title">Discover <em>the district.</em></p>
+            </div>
+          </div>
+          <div className="hero-bottom">
+            <div className="location"><span className="dot" /> Business Bay <span className="divider">/</span> Dubai</div>
+            <a className="scroll-cue" href="#district">Scroll to explore <span aria-hidden="true">↓</span></a>
+          </div>
+          <div className="progress-line" aria-hidden="true" />
+        </section>
+      </div>
       <section id="district" className="district">
         <p className="section-label">01 / District overview</p>
         <h2>A neighborhood in the <em>city.</em></h2>

@@ -104,3 +104,24 @@ footer a { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) {
   .hero-video { visibility: hidden; }
 }
+
+.film-track { position: relative; height: 420vh; }
+.film-track .hero { position: sticky; top: 0; height: 100svh; min-height: 0; --progress: 0; --opening: 1; --middle: 0; --closing: 0; }
+.hero-content { position: relative; }
+.scene { grid-area: 1 / 1; transform: translateY(calc((1 - var(--scene-opacity)) * 16px)); opacity: var(--scene-opacity); pointer-events: none; }
+.film-track .hero-content { display: grid; align-content: center; justify-content: start; }
+.opening { --scene-opacity: var(--opening); }
+.middle { --scene-opacity: var(--middle); }
+.closing { --scene-opacity: var(--closing); }
+.scene-title { font: 400 clamp(52px, 8vw, 130px)/.98 Georgia, serif; letter-spacing: -.06em; margin: 0; }
+.scene-title em { color: #e9d4aa; }
+.film-track .intro { margin-bottom: 0; }
+.scroll-cue { font-size: 11px; letter-spacing: .15em; text-transform: uppercase; font-weight: 600; display: flex; gap: 12px; align-items: center; }
+.scroll-cue span { font-size: 20px; }
+.progress-line { position: absolute; bottom: 0; left: 0; height: 2px; background: #e9d4aa; width: calc(var(--progress) * 100%); }
+@media (prefers-reduced-motion: reduce) {
+  .film-track { height: auto; }
+  .film-track .hero { position: relative; height: max(600px, 100svh); }
+  .scene { transform: none; }
+  .scroll-cue, .progress-line { display: none; }
+}
